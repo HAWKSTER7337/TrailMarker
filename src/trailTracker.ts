@@ -7,6 +7,7 @@ export class TrailTracker implements vscode.Disposable {
     private maxTrailSize: number = 50;
     private disposables: vscode.Disposable[] = [];
     private lastActiveEditor: vscode.TextEditor | undefined;
+    private isNavigatingViaTrail: boolean = false;
     public onTrailChange?: () => void;
 
     constructor() {
@@ -18,7 +19,7 @@ export class TrailTracker implements vscode.Disposable {
     private setupEventListeners() {
         // Listen for active editor changes (file switches)
         const onDidChangeActiveEditor = vscode.window.onDidChangeActiveTextEditor((editor) => {
-            if (this.isTrackingEnabled) {
+            if (this.isTrackingEnabled && !this.isNavigatingViaTrail) {
                 // If we had a previous editor and it's different from the new one, 
                 // capture the position from the previous editor before switching
                 if (this.lastActiveEditor && 
@@ -26,15 +27,23 @@ export class TrailTracker implements vscode.Disposable {
                     this.lastActiveEditor.document.uri.scheme === 'file') {
                     this.addToTrail(this.lastActiveEditor);
                 }
-                
-                // Update the last active editor (can be undefined if all editors are closed)
-                this.lastActiveEditor = editor;
+            }
+            
+            // Update the last active editor (can be undefined if all editors are closed)
+            this.lastActiveEditor = editor;
+            
+            // Reset the trail navigation flag after a short delay
+            if (this.isNavigatingViaTrail) {
+                setTimeout(() => {
+                    this.isNavigatingViaTrail = false;
+                }, 100);
             }
         });
 
         // Listen for when editors are closed to capture position before closing
         const onDidCloseTextDocument = vscode.workspace.onDidCloseTextDocument((document) => {
             if (this.isTrackingEnabled && 
+                !this.isNavigatingViaTrail &&
                 this.lastActiveEditor && 
                 this.lastActiveEditor.document === document &&
                 document.uri.scheme === 'file') {
@@ -150,6 +159,9 @@ export class TrailTracker implements vscode.Disposable {
     }
 
     public navigateToItem(item: TrailItem): void {
+        // Set flag to indicate we're navigating via trail marker
+        this.isNavigatingViaTrail = true;
+        
         const uri = vscode.Uri.file(item.filePath);
         
         vscode.workspace.openTextDocument(uri).then(doc => {
@@ -160,10 +172,14 @@ export class TrailTracker implements vscode.Disposable {
             }, (err: any) => {
                 vscode.window.showErrorMessage(`Failed to show document: ${item.filePath}`);
                 console.error('Show document error:', err);
+                // Reset flag on error
+                this.isNavigatingViaTrail = false;
             });
         }, (err: any) => {
             vscode.window.showErrorMessage(`Failed to open file: ${item.filePath}`);
             console.error('Open document error:', err);
+            // Reset flag on error
+            this.isNavigatingViaTrail = false;
         });
     }
 
