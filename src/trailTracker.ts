@@ -6,36 +6,45 @@ export class TrailTracker implements vscode.Disposable {
     private isTrackingEnabled: boolean = true;
     private maxTrailSize: number = 50;
     private disposables: vscode.Disposable[] = [];
+    private lastActiveEditor: vscode.TextEditor | undefined;
     public onTrailChange?: () => void;
 
     constructor() {
         this.setupEventListeners();
+        // Initialize with the current active editor if any
+        this.lastActiveEditor = vscode.window.activeTextEditor;
     }
 
     private setupEventListeners() {
-        // Listen for active editor changes
+        // Listen for active editor changes (file switches)
         const onDidChangeActiveEditor = vscode.window.onDidChangeActiveTextEditor((editor) => {
-            if (this.isTrackingEnabled && editor) {
-                this.addToTrail(editor);
-            }
-        });
-
-        // Listen for cursor position changes within the same file
-        const onDidChangeTextEditorSelection = vscode.window.onDidChangeTextEditorSelection((event) => {
-            if (this.isTrackingEnabled && event.textEditor) {
-                // Only add if it's a different line or if we don't have this file in trail yet
-                const currentItem = this.getCurrentTrailItem(event.textEditor);
-                const lastItem = this.trail[this.trail.length - 1];
-                
-                if (!lastItem || 
-                    lastItem.filePath !== currentItem.filePath || 
-                    lastItem.lineNumber !== currentItem.lineNumber) {
-                    this.addToTrail(event.textEditor);
+            if (this.isTrackingEnabled) {
+                // If we had a previous editor and it's different from the new one, 
+                // capture the position from the previous editor before switching
+                if (this.lastActiveEditor && 
+                    this.lastActiveEditor !== editor && 
+                    this.lastActiveEditor.document.uri.scheme === 'file') {
+                    this.addToTrail(this.lastActiveEditor);
                 }
+                
+                // Update the last active editor (can be undefined if all editors are closed)
+                this.lastActiveEditor = editor;
             }
         });
 
-        this.disposables.push(onDidChangeActiveEditor, onDidChangeTextEditorSelection);
+        // Listen for when editors are closed to capture position before closing
+        const onDidCloseTextDocument = vscode.workspace.onDidCloseTextDocument((document) => {
+            if (this.isTrackingEnabled && 
+                this.lastActiveEditor && 
+                this.lastActiveEditor.document === document &&
+                document.uri.scheme === 'file') {
+                this.addToTrail(this.lastActiveEditor);
+            }
+        });
+
+        // Note: Removed cursor position tracking within the same file
+        // Now only tracks when you actually switch files, not when scrolling within a file
+        this.disposables.push(onDidChangeActiveEditor, onDidCloseTextDocument);
     }
 
     private addToTrail(editor: vscode.TextEditor) {
@@ -59,22 +68,34 @@ export class TrailTracker implements vscode.Disposable {
             preview: preview
         };
 
-        // Remove any existing entry for the same file and line to avoid duplicates
-        this.trail = this.trail.filter(item => 
-            !(item.filePath === trailItem.filePath && item.lineNumber === trailItem.lineNumber)
-        );
+        // Check if we should add this item
+        const lastItem = this.trail[this.trail.length - 1];
+        
+        // Only add if:
+        // 1. It's a different file than the last entry, OR
+        // 2. It's the same file but a significantly different line (more than 5 lines away)
+        const shouldAdd = !lastItem || 
+            lastItem.filePath !== trailItem.filePath || 
+            Math.abs(lastItem.lineNumber - trailItem.lineNumber) > 5;
 
-        // Add the new item
-        this.trail.push(trailItem);
+        if (shouldAdd) {
+            // Remove any existing entry for the same file and line to avoid duplicates
+            this.trail = this.trail.filter(item => 
+                !(item.filePath === trailItem.filePath && item.lineNumber === trailItem.lineNumber)
+            );
 
-        // Limit trail size
-        if (this.trail.length > this.maxTrailSize) {
-            this.trail = this.trail.slice(-this.maxTrailSize);
-        }
+            // Add the new item
+            this.trail.push(trailItem);
 
-        // Notify that trail has changed
-        if (this.onTrailChange) {
-            this.onTrailChange();
+            // Limit trail size
+            if (this.trail.length > this.maxTrailSize) {
+                this.trail = this.trail.slice(-this.maxTrailSize);
+            }
+
+            // Notify that trail has changed
+            if (this.onTrailChange) {
+                this.onTrailChange();
+            }
         }
     }
 

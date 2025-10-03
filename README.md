@@ -4,7 +4,7 @@ A VS Code extension that tracks your navigation history, allowing you to easily 
 
 ## Features
 
-- **Automatic Tracking**: Automatically tracks your navigation as you move between files and lines
+- **Smart File Tracking**: Captures your exact cursor position when you leave a file, tracks when you switch between files
 - **Integrated View**: Displays your navigation history in the Explorer panel alongside File Explorer and Open Editors
 - **Quick Navigation**: Click on any trail item to jump back to that location
 - **Individual Removal**: Right-click on any trail item to remove it individually
@@ -17,7 +17,7 @@ A VS Code extension that tracks your navigation history, allowing you to easily 
 ## How to Use
 
 1. **Install the Extension**: The extension will appear in the Explorer panel alongside your File Explorer and Open Editors
-2. **Navigate Your Code**: As you move between files and lines, the extension automatically tracks your path
+2. **Navigate Your Code**: As you switch between files, the extension captures the exact line you were on when leaving each file (scrolling within the same file won't create new trail entries)
 3. **View Your Trail**: Look for "Trail Marker" in the Explorer panel to see your navigation history
 4. **Jump Back**: Click on any item in the trail to navigate back to that location
 5. **Manage Your Trail**: 
