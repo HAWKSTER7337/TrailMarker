@@ -49,6 +49,10 @@ export function activate(context: vscode.ExtensionContext) {
         trailTracker.navigateToItem(item);
     });
 
+    const addCurrentLocationCommand = vscode.commands.registerCommand('trailMarker.addCurrentLocation', () => {
+        trailTracker.addCurrentLocation();
+    });
+
     // Add commands to context
     context.subscriptions.push(
         showTrailCommand,
@@ -56,6 +60,7 @@ export function activate(context: vscode.ExtensionContext) {
         clearTrailCommand,
         removeItemCommand,
         navigateToItemCommand,
+        addCurrentLocationCommand,
         trailTracker
     );
 

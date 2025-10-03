@@ -69,7 +69,8 @@ export class TrailProvider implements vscode.TreeDataProvider<TrailItem> {
 
     getChildren(element?: TrailItem): Promise<TrailItem[]> {
         if (!element) {
-            return Promise.resolve(this.trailTracker.getTrail());
+            const trail = this.trailTracker.getTrail();
+            return Promise.resolve(trail);
         }
         return Promise.resolve([]);
     }

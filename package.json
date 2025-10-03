@@ -44,14 +44,19 @@
         "title": "Go to Location",
         "category": "Trail Marker",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "trailMarker.addCurrentLocation",
+        "title": "Add Current Location",
+        "category": "Trail Marker",
+        "icon": "$(bookmark)"
       }
     ],
     "views": {
-      "explorer": [
+      "search": [
         {
           "id": "trailMarkerView",
           "name": "Trail Marker",
-          "when": "trailMarker.trackingEnabled",
           "canSelectMany": false,
           "canMoveViewAndToggleVisibility": true
         }
@@ -60,14 +65,19 @@
     "menus": {
       "view/title": [
         {
+          "command": "trailMarker.addCurrentLocation",
+          "when": "view == trailMarkerView",
+          "group": "navigation@1"
+        },
+        {
           "command": "trailMarker.toggleTracking",
           "when": "view == trailMarkerView",
-          "group": "navigation"
+          "group": "navigation@2"
         },
         {
           "command": "trailMarker.clearTrail",
           "when": "view == trailMarkerView",
-          "group": "navigation"
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [

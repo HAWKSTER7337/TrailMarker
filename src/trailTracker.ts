@@ -8,6 +8,7 @@ export class TrailTracker implements vscode.Disposable {
     private disposables: vscode.Disposable[] = [];
     private lastActiveEditor: vscode.TextEditor | undefined;
     private isNavigatingViaTrail: boolean = false;
+    private lastManualBookmark: TrailItem | undefined;
     public onTrailChange?: () => void;
 
     constructor() {
@@ -93,7 +94,30 @@ export class TrailTracker implements vscode.Disposable {
                 !(item.filePath === trailItem.filePath && item.lineNumber === trailItem.lineNumber)
             );
 
-            // Add the new item
+            // If we have a manual bookmark for this file and it's different from what we're about to add,
+            // add it first to preserve the correct order
+            if (this.lastManualBookmark && 
+                this.lastManualBookmark.filePath === trailItem.filePath &&
+                this.lastManualBookmark.lineNumber !== trailItem.lineNumber) {
+                
+                // Check if the manual bookmark is far enough from the current position
+                if (Math.abs(this.lastManualBookmark.lineNumber - trailItem.lineNumber) > 10) {
+                    // Add the manual bookmark first, but only if it's not already in the trail
+                    const alreadyExists = this.trail.some(item => 
+                        item.filePath === this.lastManualBookmark!.filePath && 
+                        item.lineNumber === this.lastManualBookmark!.lineNumber
+                    );
+                    
+                    if (!alreadyExists) {
+                        this.trail.push(this.lastManualBookmark);
+                    }
+                }
+                
+                // Clear the manual bookmark since we've used it
+                this.lastManualBookmark = undefined;
+            }
+
+            // Add the new item (current position when leaving file)
             this.trail.push(trailItem);
 
             // Limit trail size
@@ -181,6 +205,49 @@ export class TrailTracker implements vscode.Disposable {
             // Reset flag on error
             this.isNavigatingViaTrail = false;
         });
+    }
+
+    public addCurrentLocation(): void {
+        const activeEditor = vscode.window.activeTextEditor;
+        if (!activeEditor) {
+            vscode.window.showWarningMessage('No active editor found. Please open a file first.');
+            return;
+        }
+
+        if (activeEditor.document.uri.scheme !== 'file') {
+            vscode.window.showWarningMessage('Cannot add untitled documents to trail. Please save the file first.');
+            return;
+        }
+
+        // Create the trail item for the current location
+        const position = activeEditor.selection.active;
+        const document = activeEditor.document;
+        const lineText = document.lineAt(position.line).text;
+        const preview = lineText.trim().substring(0, 60) + (lineText.length > 60 ? '...' : '');
+
+        const trailItem: TrailItem = {
+            filePath: document.uri.fsPath,
+            lineNumber: position.line + 1,
+            character: position.character + 1,
+            timestamp: Date.now(),
+            preview: preview
+        };
+
+        // Check if this manual bookmark is more than 10 lines away from the last trail entry
+        const lastItem = this.trail[this.trail.length - 1];
+        const isFarFromLastEntry = !lastItem || 
+            lastItem.filePath !== trailItem.filePath || 
+            Math.abs(lastItem.lineNumber - trailItem.lineNumber) > 10;
+
+        // Always add the manual bookmark immediately to the trail
+        this.addToTrail(activeEditor);
+        
+        // Store this as the last manual bookmark if it's far enough for context preservation
+        if (isFarFromLastEntry) {
+            this.lastManualBookmark = trailItem;
+        }
+        
+        vscode.window.showInformationMessage('Current location added to trail');
     }
 
     public dispose(): void {
