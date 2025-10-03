@@ -30,6 +30,9 @@ export class TrailProvider implements vscode.TreeDataProvider<TrailItem> {
         // Add context menu for removing individual items
         treeItem.contextValue = 'trailItem';
         
+        // Add resource URI for better integration with VS Code
+        treeItem.resourceUri = vscode.Uri.file(element.filePath);
+        
         // Add icon based on file type
         const fileExtension = element.filePath.split('.').pop()?.toLowerCase();
         if (fileExtension) {

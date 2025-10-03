@@ -18,34 +18,42 @@
       {
         "command": "trailMarker.showTrail",
         "title": "Show Trail",
-        "category": "Trail Marker"
+        "category": "Trail Marker",
+        "icon": "$(history)"
       },
       {
         "command": "trailMarker.toggleTracking",
         "title": "Toggle Trail Tracking",
-        "category": "Trail Marker"
+        "category": "Trail Marker",
+        "icon": "$(eye)"
       },
       {
         "command": "trailMarker.clearTrail",
         "title": "Clear Trail",
-        "category": "Trail Marker"
+        "category": "Trail Marker",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "trailMarker.removeItem",
+        "title": "Remove from Trail",
+        "category": "Trail Marker",
+        "icon": "$(close)"
+      },
+      {
+        "command": "trailMarker.navigateToItem",
+        "title": "Go to Location",
+        "category": "Trail Marker",
+        "icon": "$(go-to-file)"
       }
     ],
     "views": {
-      "trailMarker": [
+      "explorer": [
         {
           "id": "trailMarkerView",
-          "name": "Navigation Trail",
-          "when": "trailMarker.trackingEnabled"
-        }
-      ]
-    },
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "trailMarker",
-          "title": "Trail Marker",
-          "icon": "$(history)"
+          "name": "Trail Marker",
+          "when": "trailMarker.trackingEnabled",
+          "canSelectMany": false,
+          "canMoveViewAndToggleVisibility": true
         }
       ]
     },
@@ -64,9 +72,14 @@
       ],
       "view/item/context": [
         {
+          "command": "trailMarker.navigateToItem",
+          "when": "view == trailMarkerView && viewItem == trailItem",
+          "group": "inline@1"
+        },
+        {
           "command": "trailMarker.removeItem",
           "when": "view == trailMarkerView && viewItem == trailItem",
-          "group": "inline"
+          "group": "inline@2"
         }
       ]
     }
